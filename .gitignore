@@ -1,0 +1,8 @@
+.env
+.env.*
+node_modules/
+__pycache__/
+
+# 팀 내부 자료: 공개 저장소에 올리지 않는다
+AI_PROJECT_SETUP.md
+AI와 함께 개발하기 가이드.*
