@@ -1,6 +1,6 @@
 {
   const $ = (id) => document.getElementById(id);
-  const PAGE = 12;
+  const PAGE = 60;
   const FIRST = 's7';
 
   // 저장소. 실제 운영 때는 이 객체만 서버 API로 바꾼다 (docs/decisions.md D-03).
@@ -104,18 +104,33 @@
     button.innerHTML = kiteSVG(t.desk, '0 0 300 400', true);
     button.append(el('span', { textContent: `나도 겪었어요 ${likes(t)}` }));
   }
+  // 공감하면 단추에서 색동 조각이 흩날린다.
+  function burst(button) {
+    for (let i = 0; i < 12; i++) {
+      const bit = el('i', { className: 'bit' });
+      bit.style.background = ['#b92d20', '#d9a23b', '#457960', '#27496f', '#cf8d92'][i % 5];
+      button.append(bit);
+      const a = (i / 12) * Math.PI * 2, x = Math.cos(a) * 118, y = Math.sin(a) * 46;
+      bit.animate([{ transform: 'translate(0, 0)', opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(${i * 50}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${x * 1.1}px, ${y + 22}px) rotate(${i * 90}deg)`, opacity: 0 }],
+        { duration: 800, easing: 'cubic-bezier(.15, .7, .4, 1)' }).onfinish = () => bit.remove();
+    }
+  }
   function toggleJoin(id) {
     const t = byId(id);
     if (!t) return;
     data.stamps = joined(t) ? data.stamps.filter((x) => x !== id) : [...data.stamps, id];
-    save();
     const on = joined(t);
+    toast(on ? '나도 겪었다고 보탰어요.' : '공감을 거뒀어요.');
+    save();
     for (const b of document.querySelectorAll('.metoo')) {
       if (b.dataset.id !== id) continue;
       paintJoin(b, t);
       const box = b.closest('.flown') || b.closest('.meet');
       if (box.classList.contains('flown')) box.classList.toggle('up', on);
-      if (!on || !canMove()) continue;
+      if (!canMove()) continue;
+      b.animate([{ scale: 1 }, { scale: 0.93, offset: 0.2 }, { scale: on ? 1.07 : 1, offset: 0.55 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
+      if (!on) continue;
+      burst(b);
       (box.querySelector('.air') || box.querySelector('.kite')).animate([{ translate: '0 0' }, { translate: '0 -34px', offset: 0.45 }, { translate: box.classList.contains('up') ? '0 -12px' : '0 0' }], { duration: 900, easing: 'ease-out' });
       const plus = el('span', { className: 'plus', textContent: '+1' });
       plus.setAttribute('aria-hidden', 'true');
@@ -141,7 +156,21 @@
       }
     }
     metId = queue.pop();
+    const old = $('met').firstChild, row = $('met').parentElement;
+    for (const g of row.querySelectorAll('.ghost')) g.remove();
+    if (!canMove()) return drawMeet();
+    // 보던 연은 왼쪽 화면 밖으로 날아가고 새 연이 오른쪽에서 들어온다.
+    const ghost = el('div', { className: 'ghost' }, old);
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.width = `${$('met').offsetWidth}px`;
+    ghost.style.top = `${$('met').offsetTop}px`;
+    row.append(ghost);
     drawMeet();
+    ghost.animate([{ transform: 'none' }, { transform: 'translate(24px, 8px) rotate(5deg)', offset: 0.22 },
+      { transform: `translate(${-(row.getBoundingClientRect().left + ghost.offsetWidth * 1.3)}px, -150px) rotate(-26deg)` }],
+    { duration: 850, easing: 'cubic-bezier(.45, 0, .75, .5)', fill: 'forwards' }).onfinish = () => ghost.remove();
+    $('met').animate([{ transform: 'translate(110px, 40px) rotate(14deg)', opacity: 0 }, { transform: 'translate(-10px, -6px) rotate(-3deg)', opacity: 1, offset: 0.75 }, { transform: 'none', opacity: 1 }],
+      { duration: 750, delay: 260, easing: 'ease-out', fill: 'backwards' });
   });
   $('me-too').addEventListener('click', () => toggleJoin(metId));
 
@@ -151,7 +180,7 @@
     const node = el('article', { className: 'flown', tabIndex: -1 }, air);
     node.dataset.id = t.id;
     const look = {
-      r: `${isMine(t) ? 0 : [-3, 2, -1.5, 3, -2, 2.5, 1][i % 7]}deg`, y: `${[0, 34, 10, 46, 18][i % 5]}px`,
+      r: `${isMine(t) ? 0 : [-3, 2, -1.5, 3, -2, 2.5, 1][i % 7]}deg`, y: `${[0, 20, 6, 26, 12][i % 5]}px`,
       w: isMine(t) ? '100%' : ['100%', '84%', '92%', '78%', '96%'][t.no % 5],
       d: `${3.2 + (t.no * 7 % 5) * 0.45}s`, delay: `${-(t.no * 13 % 30) / 10}s`,
       paper: isMine(t) ? '#fff' : ['#fff', '#f6e7bd', '#f0d5cd', '#fff', '#d5e2d3', '#fff', '#d3dde8'][t.no % 7],
@@ -166,8 +195,8 @@
       node.append(join);
     } else {
       node.classList.add('mine');
-      node.append(el('p', { className: 'not-filed' }, '민원으로 접수되지는 않았어요. 답변이 필요하면 ', el('a', { href: 'https://www.epeople.go.kr', textContent: '국민신문고' }), '에 남겨 주세요.'));
       node.append(el('div', { className: 'own' },
+        el('p', { className: 'not-filed' }, '민원으로 접수되지는 않았어요. 답변이 필요하면 ', el('a', { href: 'https://www.epeople.go.kr', textContent: '국민신문고' }), '에 남겨 주세요.'),
         el('button', { type: 'button', className: 'save', textContent: '이미지로 저장', onclick: () => saveImage(t) }),
         el('button', { type: 'button', className: 'send', textContent: '친구에게 링크 보내기', onclick: share }),
         el('button', { type: 'button', className: 'erase', textContent: '내 연 지우기', onclick: (e) => {
@@ -189,6 +218,7 @@
     $('kites').replaceChildren(...list.slice(0, shown).map(flown));
     watcher?.disconnect();
     for (const node of $('kites').children) watcher?.observe(node);
+    markEnds();
     $('more').hidden = list.length <= shown;
     const mine = data.mine.length;
     $('tally').textContent = `연 ${all().length}개가 떠 있어요. ${mine ? `${samples.length}개는 가상 예시, ${mine}개는 내가 날린 연이에요.` : '모두 가상 예시예요.'}`;
@@ -207,15 +237,26 @@
     filter = Number(b.dataset.desk);
     shown = PAGE;
     drawSky();
+    $('kites').scrollLeft = 0;
     focusFilter();
   });
-  $('sort').addEventListener('change', () => { shown = PAGE; drawSky(); });
+  $('sort').addEventListener('change', () => { shown = PAGE; drawSky(); $('kites').scrollLeft = 0; });
   $('more').addEventListener('click', () => {
     const before = shown;
     shown += PAGE;
     drawSky();
     $('kites').children[before]?.focus({ preventScroll: true });
   });
+  const turn = (way) => $('kites').scrollBy({ left: way * $('kites').clientWidth * 0.8, behavior: canMove() ? 'smooth' : 'auto' });
+  $('prev-page').addEventListener('click', () => turn(-1));
+  $('next-page').addEventListener('click', () => turn(1));
+  function markEnds() {
+    const k = $('kites');
+    $('prev-page').disabled = k.scrollLeft < 4;
+    $('next-page').disabled = k.scrollLeft + k.clientWidth > k.scrollWidth - 4;
+  }
+  $('kites').addEventListener('scroll', markEnds, { passive: true });
+  addEventListener('resize', markEnds);
   $('kites').addEventListener('click', (e) => {
     const b = e.target.closest('.metoo');
     if (b) toggleJoin(b.dataset.id);
@@ -275,13 +316,18 @@
   function dress() {
     const d = desk();
     drawHead(d < 0 ? 3 : d);
-    $('big').querySelector('.skirt').innerHTML = d === 2 ? kiteSVG(2, SKIRT) : '';
-    $('line').placeholder = d < 0 ? '예) 이미 낸 서류를 또 내래요' : '직접 적거나 아래에서 골라 주세요';
-    $('examples').replaceChildren(...(d < 0 ? [] : DESKS[d].examples).map((text) => el('button', {
-      type: 'button', textContent: text, onclick: () => { $('line').value = text; showError('error', ''); count(); },
+    $('big').querySelector('.skirt').innerHTML = d === 2 ? kiteSVG(2, SKIRT).replace('<svg ', '<svg preserveAspectRatio="none" ') : '';
+    $('line').placeholder = '직접 적거나 아래에서 골라 주세요';
+    // 연을 고르기 전에도 예시를 보여 준다. 누르면 그 분류의 연이 함께 골라진다.
+    const picks = d < 0 ? [[0, DESKS[0].examples[0]], [1, DESKS[1].examples[0]]] : DESKS[d].examples.map((text) => [d, text]);
+    $('examples').replaceChildren(...picks.map(([kind, text]) => el('button', {
+      type: 'button', textContent: text, onclick: () => {
+        if (desk() !== kind) { $('form').elements.desk[kind].checked = true; $('desk-error').textContent = ''; dress(); $('line').focus({ preventScroll: true }); }
+        $('line').value = text; showError('error', ''); count();
+      },
     })));
   }
-  $('desks').addEventListener('change', () => { $('desk-error').textContent = ''; dress(); });
+  $('desks').addEventListener('change', () => { $('desk-error').textContent = ''; dress(); $('form').querySelector('.go').scrollIntoView({ block: 'nearest' }); });
   $('line').addEventListener('input', () => { showError('error', ''); count(); });
   $('wish').addEventListener('input', () => showError('wish-error', ''));
   for (const id of ['line', 'wish']) {
@@ -298,7 +344,7 @@
     $('desk-error').textContent = desk() < 0 ? '날려 보낼 연을 하나 골라 주세요.' : '';
     if (desk() < 0) {
       $('form').elements.desk[0].focus({ preventScroll: true });
-      $('desks').scrollIntoView({ block: 'center' });
+      $('desks').scrollIntoView({ block: 'nearest' });
       return;
     }
     if (message) { $('line').focus(); return; }
@@ -341,8 +387,9 @@
     landed = '';
     const node = [...$('kites').children].find((n) => n.dataset.id === lastId);
     if (!node) return;
+    $('kites').scrollLeft = 0;
     node.focus({ preventScroll: true });
-    node.scrollIntoView({ block: 'center' });
+    if (innerWidth > 860) $('sky').scrollIntoView(); else node.scrollIntoView({ block: 'center' });
     toast(message);
   }
   $('luck').addEventListener('submit', (e) => {
