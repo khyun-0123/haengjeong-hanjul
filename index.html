@@ -3,93 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>행정 불편 한 줄 번호표</title>
-<meta name="description" content="새해에 바꾸고 싶은 행정 불편을 한 줄로 적고 번호표를 뽑아 모두의 롤링페이퍼에 붙여 보세요.">
-<meta property="og:title" content="내가 바꾸고 싶은 행정 불편 한 줄">
-<meta property="og:description" content="번호표를 뽑듯 한 줄. 새해 롤링페이퍼에 붙여 보세요.">
-<meta name="theme-color" content="#f4f7f1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 2h20v28l-4-3-3 3-3-3-3 3-3-3-4 3z' fill='%23fff' stroke='%230d4742' stroke-width='2'/%3E%3Ccircle cx='16' cy='14' r='6' fill='%23cf2e1c'/%3E%3C/svg%3E">
+<title>설맞이 액막이연: 내가 바꾸고 싶은 행정 불편 한 줄</title>
+<meta name="description" content="묵은 행정 불편을 연에 적고 줄을 끊어 설 하늘로 날려 보내세요. 빈자리에는 새해 복을 들여요.">
+<meta property="og:title" content="묵은 불편은 연에 실어 날려요">
+<meta property="og:description" content="내가 바꾸고 싶은 행정 불편 한 줄, 설 하늘로 날려 보내세요.">
+<meta name="theme-color" content="#6dbbe9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 1h22v30H5z' fill='%23fff' stroke='%2310233d' stroke-width='2'/%3E%3Cpath d='M6 2h10v6H6z' fill='%23d8281e'/%3E%3Cpath d='M16 2h10v6H16z' fill='%231c54b2'/%3E%3Ccircle cx='16' cy='17' r='5' fill='%236dbbe9' stroke='%2310233d'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <!-- 2027년 붉은 양 도장 -->
-  <symbol id="sheep" viewBox="0 0 100 100">
-    <circle cx="50" cy="50" r="48" fill="currentColor"/>
-    <circle cx="50" cy="50" r="42.5" fill="none" stroke="#fff" stroke-width="2.5"/>
-    <g fill="#fff">
-      <circle cx="50" cy="28" r="11"/><circle cx="35" cy="32" r="10"/><circle cx="65" cy="32" r="10"/>
-      <circle cx="26" cy="45" r="10"/><circle cx="74" cy="45" r="10"/><circle cx="27" cy="60" r="10"/>
-      <circle cx="73" cy="60" r="10"/><circle cx="37" cy="71" r="10"/><circle cx="63" cy="71" r="10"/>
-      <circle cx="50" cy="75" r="10"/><circle cx="50" cy="50" r="25"/>
-    </g>
-    <path d="M50 38c10 0 14 6 14 14 0 10-7 18-14 18s-14-8-14-18c0-8 4-14 14-14z" fill="currentColor"/>
-    <path d="M36 47c-9-3-14 2-12 8 5 3 10 1 13-3zM64 47c9-3 14 2 12 8-5 3-10 1-13-3z" fill="currentColor"/>
-    <g fill="#fff"><circle cx="44.500" cy="52" r="2.400"/><circle cx="55.500" cy="52" r="2.400"/></g>
-    <path d="M46 61q4 4 8 0" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/>
-  </symbol>
-</svg>
-
 <a class="skip" href="#line">한 줄 쓰러 바로 가기</a>
 
-<header class="hero">
-  <div class="intro">
-    <h1>내가 바꾸고 싶은 <span>행정 불편</span> <span>한 줄</span></h1>
-    <p>민원실에서 말 못 하고 돌아선 적 있나요? 한 줄로 적으면 번호표가 나와요. 뜯어서 새해 롤링페이퍼에 붙여 주세요.</p>
-    <a class="jump" href="#wall">다른 사람의 번호표 먼저 보기</a>
-    <div class="year">
-      <svg aria-hidden="true"><use href="#sheep"/></svg>
-      <p>2027년은 붉은 양의 해.<br>같은 불편을 겪었다면 양 도장을 찍어 주세요.</p>
-    </div>
-  </div>
-
-  <div class="kiosk">
-    <form id="form" class="screen" novalidate>
-      <fieldset>
-        <legend>어떤 일로 불편하셨나요?</legend>
-        <div id="desks" class="desks"></div>
-      </fieldset>
-      <label for="line">바꾸고 싶은 한 줄</label>
-      <textarea id="line" rows="2" aria-describedby="help error" autocomplete="off"></textarea>
-      <div class="under">
-        <span id="help">이름이나 연락처는 적지 마세요</span>
-        <span id="count">0/40</span>
-      </div>
-      <p id="error" class="error" role="alert"></p>
-      <button class="print" type="submit">번호표 뽑기</button>
-    </form>
-    <div class="slot" aria-hidden="true"></div>
-    <div id="out" class="out" hidden>
-      <div class="feed"><div id="fresh" class="fresh"></div></div>
-      <div class="after">
-        <button id="attach" type="button" class="print">뜯어서 벽에 붙이기</button>
-        <button id="redo" type="button" class="quiet">다시 쓰기</button>
-      </div>
-    </div>
-  </div>
-</header>
+<header class="top"><p>설맞이 캠페인 <span>내가 바꾸고 싶은 행정 불편 한 줄</span></p><a href="#sky">날아간 연 보기</a></header>
 
 <main>
-  <section class="call" aria-labelledby="call-title">
-    <div class="board">
-      <h2 id="call-title">이 번호, 혹시 나도?</h2>
-      <div id="called" class="called" aria-live="polite"></div>
-      <div class="board-actions">
-        <button id="me-too" type="button" class="metoo" aria-pressed="false"></button>
-        <button id="next" type="button" class="next">다음 번호 부르기</button>
-        <label class="sound"><input id="sound" type="checkbox" checked> 딩동 소리</label>
-      </div>
+  <div class="hero">
+    <div class="intro">
+      <h1>묵은 불편은 <span>연에 실어</span> <span>날려요</span></h1>
+      <p>설부터 연을 날리다 정월 대보름이면 액운을 적어 줄을 끊어 보냈어요. 번거로웠던 서류나 절차, 이번 설에 실어 보내세요.</p>
+      <a class="just-join" href="#meet-title">글쓰기 어렵다면 공감만 해도 좋아요</a>
     </div>
-  </section>
 
-  <section id="wall" class="wall" aria-labelledby="wall-title">
-    <h2 id="wall-title">모두의 롤링페이퍼</h2>
+    <section class="launch" aria-label="연 날리기">
+      <form id="form" novalidate>
+        <fieldset>
+          <legend>1. 어떤 불편인가요? 연을 골라 주세요</legend>
+          <div id="desks" class="desks"></div>
+        </fieldset>
+        <div id="flyer" class="flyer">
+          <div id="big" class="kite big">
+            <div class="head"></div>
+            <div class="body">
+              <label for="line">2. 날려 보낼 불편 한 줄</label>
+              <textarea id="line" rows="2" aria-describedby="help error" autocomplete="off"></textarea>
+              <div class="under"><span id="help">이름, 연락처, 특정 직원 이야기는 빼 주세요</span><span id="count"></span></div>
+              <div id="examples" class="examples"></div>
+              <p id="said" class="said" aria-hidden="true"></p>
+            </div>
+            <div class="skirt"></div>
+          </div>
+          <div class="string" aria-hidden="true"></div>
+        </div>
+        <p id="error" class="error" role="alert"></p>
+        <p class="notice">민원 접수가 아닌 캠페인 체험이며, 쓴 글은 이 브라우저에만 저장돼요.</p>
+        <button class="go" type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 8.500 20 20M8.500 15.500 20 4M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>
+          연줄 끊어 날리기
+        </button>
+      </form>
+
+      <form id="luck" class="luck" novalidate hidden>
+        <svg class="pouch" viewBox="0 0 120 128" aria-hidden="true">
+          <path d="M34 40C10 58 4 84 14 104c8 16 84 16 92 0 10-20 4-46-20-64z" fill="#d8281e"/>
+          <path d="M30 14l12 8 9-10 9 9 9-9 9 10 12-8-8 26H38z" fill="#d8281e"/>
+          <path d="M36 36h48v9H36z" fill="#f2b51d"/><path d="M84 42q18 4 16 24M84 42q8 10 4 30" fill="none" stroke="#f2b51d" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="60" cy="82" r="21" fill="#fff"/><text x="60" y="92" text-anchor="middle" font-family="Hahmlet, serif" font-weight="900" font-size="27" fill="#10233d">복</text>
+        </svg>
+        <h2 id="luck-title" tabindex="-1">새해 복 많이 받으세요</h2>
+        <p><q id="gone"></q> 이 불편을 연에 실어 보냈어요. 그 자리에 어떤 변화가 복으로 오면 좋을까요?</p>
+        <label for="wish">바라는 복 한 줄 (안 써도 괜찮아요)</label>
+        <textarea id="wish" rows="2" placeholder="예) 한 번 내면 끝나는 서류" aria-describedby="wish-error" autocomplete="off"></textarea>
+        <p id="wish-error" class="error" role="alert"></p>
+        <button class="go" type="submit">연에 복 매달기</button>
+        <button id="skip" class="quiet" type="button">그냥 내 연 보러 가기</button>
+      </form>
+    </section>
+
+    <section class="meet" aria-labelledby="meet-title">
+      <h2 id="meet-title">이 불편, 나도 겪었다면</h2>
+      <div class="meet-row">
+        <div id="met" class="met" aria-live="polite"></div>
+        <div class="meet-actions">
+          <button id="me-too" type="button" class="metoo" aria-pressed="false"></button>
+          <button id="next" type="button" class="next">다른 연 보기</button>
+          <p class="sample-note">예시 연과 공감 수는 가상이에요.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section id="sky" class="sky" aria-labelledby="sky-title">
+    <h2 id="sky-title">설 하늘에 함께 띄운 연</h2>
     <p id="tally"></p>
     <div class="tools">
-      <div id="filters" class="filters" role="group" aria-label="창구별로 보기"></div>
+      <div id="filters" class="filters" role="group" aria-label="분류별로 보기"></div>
       <label class="sort">순서
         <select id="sort">
           <option value="new">최신순</option>
@@ -97,18 +97,25 @@
         </select>
       </label>
     </div>
-    <div id="strips" class="strips"></div>
-    <button id="more" type="button" class="more">두루마리 더 펼치기</button>
+    <div id="kites" class="kites"></div>
+    <button id="more" type="button" class="more">연 더 보기</button>
   </section>
 </main>
 
 <footer>
-  <div>
-    <p><strong>체험용 시안입니다.</strong> 정부나 공공기관의 공식 민원 접수 창구가 아니며, 1번부터 24번까지의 번호표와 공감 수는 가상으로 만든 예시예요.</p>
-    <p>내가 붙인 번호표와 도장은 지금 쓰는 브라우저에만 저장되고 어디로도 전송되지 않아요.</p>
-    <button id="share" type="button" class="share">친구에게 링크 보내기</button>
+  <svg class="dawn" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="720" cy="196" r="128" fill="#d8281e"/>
+    <path d="M0 420V250q80-120 150-120t150 130q90-170 190-170t170 210h120Q850 90 950 90t190 170q80-130 150-130t150 120v170z" fill="#2f7f86"/>
+    <path d="M0 420v-90q110-110 230-60t230 70q130-90 260-90t260 90q110-20 230-70t230 60v90z" fill="#175560"/>
+    <path d="M0 420v-40q60-40 120 0t120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0v40z" fill="#10233d"/>
+  </svg>
+  <div class="foot">
+    <div>
+      <p><strong>캠페인 체험용 시안입니다.</strong> 공공기관의 공식 서비스가 아니며, 처음부터 떠 있던 연 24개와 공감 수는 가상으로 만든 예시예요. 답변이 필요한 민원은 <a href="https://www.epeople.go.kr">국민신문고</a>에 접수해 주세요.</p>
+      <p>내가 날린 연은 지금 쓰는 브라우저에만 저장되고 어디로도 전송되지 않아요.</p>
+    </div>
+    <button id="share" type="button">친구에게 링크 보내기</button>
   </div>
-  <svg class="mark" aria-hidden="true"><use href="#sheep"/></svg>
 </footer>
 
 <p id="toast" class="toast" role="status"></p>

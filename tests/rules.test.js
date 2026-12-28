@@ -25,8 +25,10 @@ test('길이 경계', () => {
 test('줄바꿈은 한 줄로 합친다', () => assert.equal(clean(' 가\n\n나 '), '가 나'));
 test('예시 문구도 같은 규칙을 지킨다', () => {
   const { SAMPLES, DESKS } = require('../js/data.js');
-  for (const [desk, text, n] of SAMPLES) {
+  for (const d of DESKS) for (const e of d.examples) assert.equal(check(e), '', e);
+  for (const [desk, text, n, wish] of SAMPLES) {
     assert.equal(check(text), '', text);
+    if (wish) assert.equal(check(wish), '', wish);
     assert.ok(DESKS[desk] && n >= 0);
   }
 });

@@ -1,6 +1,7 @@
 {
   const $ = (id) => document.getElementById(id);
   const PAGE = 12;
+  const FIRST = 's7';
 
   // 저장소. 실제 운영 때는 이 객체만 서버 API로 바꾼다 (docs/decisions.md D-03).
   const KEY = 'rolling-paper-2027';
@@ -9,7 +10,9 @@
       try {
         const d = JSON.parse(localStorage.getItem(KEY)) || {};
         return {
-          mine: (Array.isArray(d.mine) ? d.mine : []).filter((t) => t && DESKS[t.desk] && Number.isInteger(t.no) && !Rules.check(t.text)),
+          mine: (Array.isArray(d.mine) ? d.mine : [])
+            .filter((t) => t && DESKS[t.desk] && Number.isInteger(t.no) && !Rules.check(t.text))
+            .map((t) => ({ id: String(t.id), no: t.no, desk: t.desk, text: t.text, likes: 0, wish: t.wish && !Rules.check(t.wish) ? t.wish : '' })),
           stamps: Array.isArray(d.stamps) ? d.stamps.map(String) : [],
         };
       } catch { return { mine: [], stamps: [] }; }
@@ -19,18 +22,19 @@
     },
   };
 
-  const samples = SAMPLES.map(([desk, text, likes], i) => ({ id: `s${i + 1}`, no: i + 1, desk, text, likes }));
+  const samples = SAMPLES.map(([desk, text, likes, wish], i) => ({ id: `s${i + 1}`, no: i + 1, desk, text, likes, wish }));
   let data = store.load();
-  let draft = null;
   let filter = -1;
   let shown = PAGE;
-  let calledId = 's7';
+  let metId = FIRST;
+  let lastId = '';
   let landed = '';
 
   const all = () => [...samples, ...data.mine];
   const byId = (id) => all().find((t) => t.id === id);
-  const isStamped = (t) => data.stamps.includes(t.id);
-  const likes = (t) => t.likes + (isStamped(t) ? 1 : 0);
+  const isMine = (t) => t.id[0] === 'u';
+  const joined = (t) => data.stamps.includes(t.id);
+  const likes = (t) => t.likes + (joined(t) ? 1 : 0);
 
   // 사용자 글은 항상 textContent로 넣는다.
   function el(tag, props = {}, ...kids) {
@@ -38,7 +42,6 @@
     node.append(...kids);
     return node;
   }
-
   let toastTimer;
   function toast(message) {
     $('toast').textContent = message;
@@ -49,64 +52,109 @@
     if (!store.save(data)) toast('이 브라우저에서는 저장할 수 없어요. 창을 닫으면 사라져요.');
   }
 
-  /* 공감 도장 */
-  function paintStamp(button, t) {
-    const on = isStamped(t);
-    button.setAttribute('aria-pressed', on);
-    button.setAttribute('aria-label', `${t.no}번에 공감 도장, 지금 ${likes(t)}명`);
-    button.innerHTML = '<svg aria-hidden="true"><use href="#sheep"/></svg><span></span>';
-    button.lastChild.textContent = `나도요 ${likes(t)}`;
+  /* 방패연 그림. 300x400 한 장을 그려 두고 머리와 치마만 잘라 쓴다. type이 -1이면 무늬 없는 연 */
+  const PATTERNS = [
+    '<circle cx="150" cy="36" r="25" fill="#d8281e"/>',
+    '<path d="M88 0a62 62 0 0 0 124 0z" fill="#1c54b2"/>',
+    '<path d="M0 340h100v60H0z" fill="#d8281e"/><path d="M100 340h100v60H100z" fill="#f2b51d"/><path d="M200 340h100v60H200z" fill="#1c54b2"/>',
+    '<path d="M0 0h150v46H0z" fill="#d8281e"/><path d="M150 0h150v46H150z" fill="#1c54b2"/>',
+    '<g fill="#1d8a5a"><circle cx="46" cy="44" r="24"/><circle cx="254" cy="44" r="24"/></g><g fill="#f2b51d"><circle cx="46" cy="142" r="24"/><circle cx="254" cy="142" r="24"/></g>',
+  ];
+  function kiteSVG(type, box = '0 0 300 400', frame = false) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" aria-hidden="true">`
+      + '<path fill-rule="evenodd" d="M0 0h300v400H0zM150 66a50 50 0 1 0 0 100 50 50 0 0 0 0-100z" fill="#fff"/>'
+      + (PATTERNS[type] || '')
+      + `<path d="M0 0l150 116L300 0M150 0v116${frame ? 'V400M0 400L150 116 300 400M0 116h300' : ''}" stroke="#10233d" stroke-opacity=".28" stroke-width="2" fill="none"/>`
+      + '<circle cx="150" cy="116" r="50" fill="none" stroke="#10233d" stroke-width="3"/>'
+      + (frame ? '<path d="M5 5h290v390H5z" fill="none" stroke="#10233d" stroke-width="10"/>' : '') + '</svg>';
   }
-  function toggleStamp(id) {
-    const t = byId(id);
-    if (!t) return;
-    const on = !isStamped(t);
-    data.stamps = on ? [...data.stamps, id] : data.stamps.filter((x) => x !== id);
-    save();
-    for (const b of document.querySelectorAll('.metoo')) {
-      if (b.dataset.id !== id) continue;
-      paintStamp(b, t);
-      b.classList.toggle('stamped', on);
-    }
+  const HEAD = '0 0 300 182', SKIRT = '0 340 300 60';
+  // 휴대폰 입력용 연 머리. 입력란이 첫 화면에 들어오도록 키를 낮춘다.
+  const lowHead = (type) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 104" aria-hidden="true">'
+    + '<path fill-rule="evenodd" d="M0 0h300v104H0zM150 38a28 28 0 1 0 0 56 28 28 0 0 0 0-56z" fill="#fff"/>'
+    + `<g transform="${type === 3 ? 'scale(1 .5)' : 'translate(64.5) scale(.57)'}">${type === 2 ? '' : PATTERNS[type] || ''}</g>`
+    + '<path d="M0 0l150 66L300 0M150 0v66" stroke="#10233d" stroke-opacity=".28" stroke-width="1.500" fill="none"/>'
+    + '<circle cx="150" cy="66" r="28" fill="none" stroke="#10233d" stroke-width="2"/></svg>';
+  // 구멍에서 아래 두 귀퉁이까지 내려가는 살. 연 길이에 맞춰 늘어난다.
+  const ribs = () => el('div', { className: 'ribs', innerHTML: '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100L50 0l50 100M50 0v100M0 0h100" fill="none" stroke="#10233d" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>' });
+  function kite(t, text) {
+    const node = el('div', { className: 'kite' }, el('div', { innerHTML: kiteSVG(t.desk, HEAD) }), el('div', { className: 'body', textContent: text }));
+    if (t.desk === 2) node.append(el('div', { innerHTML: kiteSVG(2, SKIRT) }));
+    node.append(ribs());
+    return node;
   }
 
-  /* 번호표 */
-  function ticket(t, preview) {
-    const mine = t.id[0] === 'u';
-    const node = el('article', { className: `ticket${mine ? ' mine' : ''}` },
-      el('header', {}, el('b', { textContent: t.no }), el('span', { textContent: `${DESKS[t.desk].name} 창구` })),
-      el('blockquote', { textContent: t.text }));
-    if (preview) return node;
+  /* 공감 */
+  function paintJoin(button, t) {
+    const on = joined(t);
+    button.setAttribute('aria-pressed', on);
+    button.innerHTML = kiteSVG(t.desk, '0 0 300 400', true);
+    button.append(el('span', { textContent: `나도 겪었어요 ${likes(t)}` }));
+  }
+  function toggleJoin(id) {
+    const t = byId(id);
+    if (!t) return;
+    data.stamps = joined(t) ? data.stamps.filter((x) => x !== id) : [...data.stamps, id];
+    save();
+    for (const b of document.querySelectorAll('.metoo')) if (b.dataset.id === id) paintJoin(b, t);
+  }
+
+  function drawMeet() {
+    const t = byId(metId);
+    $('met').replaceChildren(kite(t, t.text));
+    $('me-too').dataset.id = t.id;
+    paintJoin($('me-too'), t);
+  }
+  let queue = [];
+  $('next').addEventListener('click', () => {
+    queue = queue.filter(byId);
+    if (!queue.length) {
+      queue = all().map((t) => t.id).filter((id) => id !== metId);
+      for (let i = queue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queue[i], queue[j]] = [queue[j], queue[i]];
+      }
+    }
+    metId = queue.pop();
+    drawMeet();
+  });
+  $('me-too').addEventListener('click', () => toggleJoin(metId));
+
+  /* 모두의 하늘 */
+  function flown(t, i) {
+    const node = el('article', { className: 'flown', tabIndex: -1 }, kite(t, t.text));
     node.dataset.id = t.id;
-    node.tabIndex = -1;
-    const stamp = el('button', { type: 'button', className: 'metoo' });
-    stamp.dataset.id = t.id;
-    paintStamp(stamp, t);
-    node.append(stamp);
-    if (mine) {
+    node.style.setProperty('--r', `${[-2.5, 1.5, -1, 2.5, -1.5, 2, 1][i % 7]}deg`);
+    node.style.setProperty('--y', `${[0, 26, 8, 34, 14][i % 5]}px`);
+    if (t.wish) node.append(el('div', { className: 'tail' }, el('b', { textContent: '바라는 복' }), t.wish));
+    if (!isMine(t)) {
+      const join = el('button', { type: 'button', className: 'metoo' });
+      join.dataset.id = t.id;
+      paintJoin(join, t);
+      node.append(join);
+    } else {
+      node.classList.add('mine');
+      node.append(el('p', { className: 'not-filed' }, '민원으로 접수되지는 않았어요. 답변이 필요하면 ', el('a', { href: 'https://www.epeople.go.kr', textContent: '국민신문고' }), '에 남겨 주세요.'));
       node.append(el('div', { className: 'own' },
-        el('button', { type: 'button', textContent: '이미지로 저장', onclick: () => saveImage(t) }),
-        el('button', { type: 'button', textContent: '벽에서 떼기', onclick: () => detach(t) })));
+        el('button', { type: 'button', className: 'save', textContent: '이미지로 저장', onclick: () => saveImage(t) }),
+        el('button', { type: 'button', className: 'send', textContent: '친구에게 링크 보내기', onclick: share }),
+        el('button', { type: 'button', className: 'erase', textContent: '내 연 지우기', onclick: (e) => {
+          if (e.target.dataset.sure) return remove(t);
+          e.target.dataset.sure = '1';
+          e.target.textContent = '한 번 더 누르면 지워져요';
+        } })));
     }
     if (t.id === landed) node.classList.add('landed');
     return node;
   }
-
-  /* 벽 */
-  const columns = () => (innerWidth < 600 ? 1 : innerWidth < 960 ? 2 : 3);
-  let drawnColumns = 0;
-  function drawWall() {
+  function drawSky() {
     const list = all()
       .filter((t) => filter < 0 || t.desk === filter)
       .sort((a, b) => ($('sort').value === 'top' ? likes(b) - likes(a) : 0) || b.no - a.no);
-    drawnColumns = columns();
-    const strips = Array.from({ length: Math.min(drawnColumns, list.length) }, () => el('div', { className: 'strip' }));
-    list.slice(0, shown).forEach((t, i) => strips[i % strips.length].append(ticket(t)));
-    $('strips').replaceChildren(...strips);
+    $('kites').replaceChildren(...list.slice(0, shown).map(flown));
     $('more').hidden = list.length <= shown;
-
     const mine = data.mine.length;
-    $('tally').textContent = `번호표 ${all().length}장이 붙어 있어요. ${mine ? `${samples.length}장은 가상 예시, ${mine}장은 내가 붙인 것이에요.` : '모두 가상 예시예요.'}`;
+    $('tally').textContent = `연 ${all().length}개가 떠 있어요. ${mine ? `${samples.length}개는 가상 예시, ${mine}개는 내가 날린 연이에요.` : '모두 가상 예시예요.'}`;
     $('filters').replaceChildren(...[-1, ...DESKS.keys()].map((d) => {
       const n = d < 0 ? all().length : all().filter((t) => t.desk === d).length;
       const b = el('button', { type: 'button', textContent: `${d < 0 ? '전체' : DESKS[d].name} ${n}` });
@@ -115,177 +163,196 @@
       return b;
     }));
   }
+  const focusFilter = () => $('filters').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
   $('filters').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     filter = Number(b.dataset.desk);
     shown = PAGE;
-    drawWall();
-    $('filters').querySelector('[aria-pressed=true]').focus();
+    drawSky();
+    focusFilter();
   });
-  $('sort').addEventListener('change', () => { shown = PAGE; drawWall(); });
+  $('sort').addEventListener('change', () => { shown = PAGE; drawSky(); });
   $('more').addEventListener('click', () => {
-    const seen = new Set([...document.querySelectorAll('.strips .ticket')].map((n) => n.dataset.id));
+    const before = shown;
     shown += PAGE;
-    drawWall();
-    [...document.querySelectorAll('.strips .ticket')].find((n) => !seen.has(n.dataset.id))?.focus({ preventScroll: true });
+    drawSky();
+    $('kites').children[before]?.focus({ preventScroll: true });
   });
-  $('strips').addEventListener('click', (e) => {
+  $('kites').addEventListener('click', (e) => {
     const b = e.target.closest('.metoo');
-    if (b) toggleStamp(b.dataset.id);
+    if (b) toggleJoin(b.dataset.id);
   });
-  addEventListener('resize', () => { if (columns() !== drawnColumns) drawWall(); });
-
-  function detach(t) {
+  function remove(t) {
     data.mine = data.mine.filter((x) => x.id !== t.id);
     data.stamps = data.stamps.filter((x) => x !== t.id);
     save();
-    if (calledId === t.id) { calledId = 's7'; drawCall(); }
-    drawWall();
-    $('filters').querySelector('[aria-pressed=true]').focus();
-    toast(`${t.no}번 번호표를 뗐어요.`);
+    if (metId === t.id) { metId = FIRST; drawMeet(); }
+    drawSky();
+    focusFilter();
+    toast('내 연을 지웠어요.');
   }
 
-  /* 호출판 */
-  let audio;
-  function dingdong() {
-    if (!$('sound').checked) return;
-    try {
-      audio ||= new AudioContext();
-      audio.resume();
-      [[784, 0], [622, 0.42]].forEach(([hz, at]) => {
-        const osc = audio.createOscillator(), gain = audio.createGain(), t0 = audio.currentTime + at;
-        osc.frequency.value = hz;
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
-        osc.connect(gain).connect(audio.destination);
-        osc.start(t0);
-        osc.stop(t0 + 1);
-      });
-    } catch { /* 소리가 없어도 참여에는 지장이 없다 */ }
-  }
-  function drawCall() {
-    const t = byId(calledId);
-    $('called').replaceChildren(el('b', { textContent: t.no }),
-      el('p', {}, el('small', { textContent: `${DESKS[t.desk].name} 창구` }), t.text));
-    $('me-too').dataset.id = t.id;
-    $('me-too').classList.remove('stamped');
-    paintStamp($('me-too'), t);
-  }
-  let queue = [];
-  $('next').addEventListener('click', () => {
-    queue = queue.filter((id) => byId(id));
-    if (!queue.length) {
-      queue = all().map((t) => t.id).filter((id) => id !== calledId);
-      for (let i = queue.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [queue[i], queue[j]] = [queue[j], queue[i]];
-      }
-    }
-    calledId = queue.pop();
-    drawCall();
-    dingdong();
-  });
-  $('me-too').addEventListener('click', () => toggleStamp(calledId));
-
-  /* 발급기 */
-  $('desks').append(...DESKS.map((d, i) => el('label', {},
-    el('input', { type: 'radio', name: 'desk', value: i, checked: i === 0 }), el('span', { textContent: d.name }))));
-  const desk = () => Number($('form').elements.desk.value);
-  const hint = () => { $('line').placeholder = DESKS[desk()].hint; };
-  function showError(message) {
-    $('error').textContent = message;
-    $('line').setAttribute('aria-invalid', Boolean(message));
+  /* 연 날리기 */
+  $('desks').append(...DESKS.map((d, i) => {
+    const label = el('label', { title: d.kite, innerHTML: kiteSVG(i, '0 0 300 400', true) });
+    label.prepend(el('input', { type: 'radio', name: 'desk', value: i }));
+    label.append(el('span', { textContent: d.name }));
+    return label;
+  }));
+  const desk = () => { const v = $('form').elements.desk.value; return v === '' ? -1 : Number(v); };
+  function showError(id, message) {
+    $(id).textContent = message;
+    $(id === 'error' ? 'line' : 'wish').setAttribute('aria-invalid', Boolean(message));
   }
   function count() {
     const n = Rules.length($('line').value);
     $('count').textContent = `${n}/${Rules.MAX}`;
     $('count').classList.toggle('over', n > Rules.MAX);
   }
-  $('desks').addEventListener('change', hint);
-  $('line').addEventListener('input', () => { showError(''); count(); });
-  $('line').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); }
-  });
+  function dress() {
+    const d = desk();
+    $('big').querySelector('.head').innerHTML = `<div class="tall">${kiteSVG(d, HEAD)}</div><div class="low">${lowHead(d)}</div>`;
+    $('big').querySelector('.skirt').innerHTML = d === 2 ? kiteSVG(2, SKIRT) : '';
+    $('line').placeholder = d < 0 ? '예) 이미 낸 서류를 또 내래요' : '직접 적거나 아래에서 골라 주세요';
+    $('examples').replaceChildren(...(d < 0 ? [] : DESKS[d].examples).map((text) => el('button', {
+      type: 'button', textContent: text, onclick: () => { $('line').value = text; showError('error', ''); count(); },
+    })));
+  }
+  $('desks').addEventListener('change', () => { showError('error', ''); dress(); });
+  $('line').addEventListener('input', () => { showError('error', ''); count(); });
+  $('wish').addEventListener('input', () => showError('wish-error', ''));
+  for (const id of ['line', 'wish']) {
+    $(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); }
+    });
+  }
 
+  let flying = false;
   $('form').addEventListener('submit', (e) => {
     e.preventDefault();
+    if (flying) return;
     const message = Rules.check($('line').value);
-    showError(message);
+    showError('error', message || (desk() < 0 ? '어떤 불편인지 위에서 연을 골라 주세요.' : ''));
     if (message) { $('line').focus(); return; }
-    draft = {
-      id: `u${Date.now()}`, desk: desk(), text: Rules.clean($('line').value), likes: 0,
-      no: Math.max(...all().map((t) => t.no)) + 1,
+    if (desk() < 0) { $('form').elements.desk[0].focus(); return; }
+    const t = {
+      id: `u${Date.now()}`, desk: desk(), text: Rules.clean($('line').value), likes: 0, wish: '',
+      no: Math.max(...all().map((x) => x.no)) + 1,
     };
-    $('fresh').replaceChildren(ticket(draft, true));
-    $('form').hidden = true;
-    $('out').hidden = false;
-    $('out').classList.add('printing');
-    $('attach').focus({ preventScroll: true });
-    $('out').scrollIntoView({ block: 'center' });
-    toast(`${draft.no}번 번호표가 나왔어요.`);
-  });
-  function resetKiosk() {
-    $('out').hidden = true;
-    $('out').classList.remove('printing');
-    $('form').hidden = false;
-    draft = null;
-  }
-  $('redo').addEventListener('click', () => { resetKiosk(); $('line').focus(); });
-  $('attach').addEventListener('click', () => {
-    if (!draft) return;
-    const t = draft;
     data.mine.push(t);
+    lastId = t.id;
     save();
-    landed = t.id;
+    drawSky();
+    flying = true;
+    $('said').textContent = t.text;
+    $('gone').textContent = t.text;
+    $('big').querySelector('.body').style.minHeight = `${$('big').querySelector('.body').offsetHeight}px`;
+    $('form').classList.add('away');
+    setTimeout(() => {
+      flying = false;
+      $('form').hidden = true;
+      $('form').classList.remove('away');
+      $('big').querySelector('.body').style.minHeight = '';
+      $('form').reset();
+      dress();
+      count();
+      $('luck').hidden = false;
+      $('luck-title').focus({ preventScroll: true });
+      $('luck').scrollIntoView({ block: innerWidth > 860 ? 'nearest' : 'start' });
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500);
+  });
+  function finish(message) {
+    $('luck').hidden = true;
+    $('form').hidden = false;
+    $('wish').value = '';
+    showError('wish-error', '');
     filter = -1;
     shown = PAGE;
     $('sort').value = 'new';
-    $('line').value = '';
-    count();
-    resetKiosk();
-    drawWall();
+    landed = lastId;
+    drawSky();
     landed = '';
-    const node = document.querySelector(`.strips [data-id="${t.id}"]`);
+    const node = [...$('kites').children].find((n) => n.dataset.id === lastId);
+    if (!node) return;
     node.focus({ preventScroll: true });
     node.scrollIntoView({ block: 'center' });
-    toast(`${t.no}번 번호표를 붙였어요.`);
+    toast(message);
+  }
+  $('luck').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = Rules.clean($('wish').value);
+    const message = text ? Rules.check(text) : '바라는 복을 적거나, 그냥 내 연을 보러 가도 괜찮아요.';
+    showError('wish-error', message);
+    if (message) { $('wish').focus(); return; }
+    const t = byId(lastId);
+    if (t) { t.wish = text; save(); }
+    finish('연에 복을 매달았어요.');
   });
+  $('skip').addEventListener('click', () => finish('내 연이 설 하늘에 떴어요.'));
 
-  /* 이미지 저장 */
+  /* 공유용 세로 이미지 (1080x1920) */
+  const picture = (svg, w, h) => new Promise((resolve, reject) => {
+    const img = new Image(w, h);
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = `data:image/svg+xml,${encodeURIComponent(svg.replace('<svg ', `<svg width="${w}" height="${h}" `))}`;
+  });
   async function saveImage(t) {
-    const W = 1080, H = 1080;
-    const c = el('canvas', { width: W, height: H }), g = c.getContext('2d');
-    const display = '"Gasoek One", sans-serif', hand = '"Nanum Pen Script", cursive', body = '"IBM Plex Sans KR", sans-serif';
+    const c = el('canvas', { width: 1080, height: 1920 }), g = c.getContext('2d');
+    const display = 'Hahmlet, serif', body = '"IBM Plex Sans KR", sans-serif', ink = '#10233d';
     try {
-      await Promise.all([
-        document.fonts.load(`150px ${display}`, `${t.no}`), document.fonts.load(`104px ${hand}`, t.text),
-        document.fonts.load(`600 36px ${body}`, '내가 바꾸고 싶은 행정 불편 한 줄 창구'),
-      ]);
+      await Promise.all([document.fonts.load(`900 70px ${display}`, `${t.text}설맞이, 묵은 불편은 날려요바라는 복당신어떤을보낼래요?`),
+        document.fonts.load(`600 44px ${body}`, `${t.wish}내가 바꾸고 싶은 행정 불편 한 줄`)]);
     } catch { /* 글꼴을 못 받으면 기본 글꼴로 그린다 */ }
-    g.fillStyle = '#93cdbc'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#0d4742'; g.fillRect(90, 90, 900, 36);
-    g.fillStyle = '#fff';
-    g.beginPath(); g.moveTo(130, 108); g.lineTo(950, 108); g.lineTo(950, 960);
-    for (let x = 950, i = 0; i < 20; i++, x -= 41) { g.lineTo(x - 20.5, 990); g.lineTo(x - 41, 960); }
-    g.closePath(); g.fill();
-    g.fillStyle = '#132a28'; g.textBaseline = 'alphabetic';
-    g.font = `150px ${display}`; g.fillText(t.no, 185, 310);
-    g.font = `600 38px ${body}`; g.textAlign = 'right'; g.fillText(`${DESKS[t.desk].name} 창구`, 895, 300); g.textAlign = 'left';
-    g.font = `104px ${hand}`;
-    const lines = wrap(g, t.text, 710);
-    lines.forEach((l, i) => g.fillText(l, 185, 450 + i * 108));
-    g.font = `600 32px ${body}`; g.fillText('내가 바꾸고 싶은 행정 불편 한 줄', 185, 900);
+    const sky = g.createLinearGradient(0, 0, 0, 1920);
+    sky.addColorStop(0, '#6dbbe9'); sky.addColorStop(0.7, '#cfe9f6'); sky.addColorStop(1, '#ffe2bd');
+    g.fillStyle = sky; g.fillRect(0, 0, 1080, 1920);
+    g.textAlign = 'center';
+    const write = (text, font, y, step, max, color = ink) => {
+      g.font = font; g.fillStyle = color;
+      const lines = wrap(g, text, max);
+      lines.forEach((l, i) => g.fillText(l, 0, y + i * step));
+      return y + lines.length * step;
+    };
+    g.save(); g.translate(540, 0);
+    write('설맞이, 묵은 불편은 날려요', `900 66px ${display}`, 210, 80, 960);
+    g.restore();
+    g.save(); g.translate(540, 330); g.rotate(-0.035);
+    const W = 720, headH = W * 182 / 300, bodyH = 420, skirtH = t.desk === 2 ? W * 60 / 300 : 0;
+    g.drawImage(await picture(kiteSVG(t.desk, HEAD), W, headH), -W / 2, 0, W, headH);
+    g.fillStyle = '#fff'; g.fillRect(-W / 2, headH - 1, W, bodyH + 1);
+    if (skirtH) g.drawImage(await picture(kiteSVG(2, SKIRT), W, skirtH), -W / 2, headH + bodyH, W, skirtH);
+    g.strokeStyle = ink; g.lineWidth = 6; g.strokeRect(-W / 2, 0, W, headH + bodyH + skirtH);
+    g.strokeStyle = 'rgba(16,35,61,.13)'; g.lineWidth = 5; g.beginPath();
+    const hole = W * 116 / 300, foot = headH + bodyH + skirtH;
+    for (const [x, y] of [[-W / 2, foot], [0, foot], [W / 2, foot], [-W / 2, hole], [W / 2, hole]]) { g.moveTo(0, hole); g.lineTo(x, y); }
+    g.stroke();
+    write(t.text, `900 66px ${display}`, headH + 92, 92, W - 90);
+    if (t.wish) {
+      const y = headH + bodyH + skirtH;
+      g.fillStyle = ink; g.fillRect(-2, y, 4, 50);
+      g.font = `600 44px ${body}`;
+      const rows = wrap(g, t.wish, 540).length;
+      g.fillStyle = '#ffe08a'; g.fillRect(-300, y + 50, 600, 112 + rows * 58);
+      ['#d8281e', '#f2b51d', '#1d8a5a', '#fff', '#1c54b2', '#e77fa3'].forEach((s, i) => { for (let x = i; x < 24; x += 6) { g.fillStyle = s; g.fillRect(-300 + x * 25, y + 50, 25, 18); } });
+      write('바라는 복', `900 42px ${display}`, y + 122, 60, 560);
+      write(t.wish, `600 44px ${body}`, y + 182, 58, 540);
+    }
+    g.restore();
+    g.translate(540, 0);
+    write('당신은 어떤 불편을 날려 보낼래요?', `900 46px ${display}`, 1706, 60, 960);
+    write(/^http/.test(location.protocol) ? (location.host + location.pathname).replace(/\/(index\.html)?$/, '') : '내가 바꾸고 싶은 행정 불편 한 줄', `600 38px ${body}`, 1766, 50, 1000);
+    write('캠페인 체험용 이미지이며 민원 접수가 아닙니다', `600 28px ${body}`, 1846, 40, 960);
     c.toBlob((blob) => {
       if (!blob) return toast('이미지를 만들지 못했어요. 화면을 캡처해 주세요.');
       const url = URL.createObjectURL(blob);
-      const a = el('a', { href: url, download: `번호표-${t.no}.png` });
+      const a = el('a', { href: url, download: '설맞이-액막이연.png' });
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-      toast('번호표 이미지를 저장했어요.');
+      toast('내 연을 이미지로 저장했어요.');
     });
   }
   function wrap(g, text, max) {
@@ -293,8 +360,8 @@
     const fits = (s) => g.measureText(s).width <= max;
     for (const word of text.split(' ')) {
       const last = lines.length - 1;
-      const joined = lines[last] ? `${lines[last]} ${word}` : word;
-      if (fits(joined)) { lines[last] = joined; continue; }
+      const both = lines[last] ? `${lines[last]} ${word}` : word;
+      if (fits(both)) { lines[last] = both; continue; }
       if (lines[last]) lines.push('');
       for (const ch of word) { // 띄어쓰기 없이 긴 글도 넘치지 않게
         if (fits(lines[lines.length - 1] + ch)) lines[lines.length - 1] += ch;
@@ -304,27 +371,28 @@
     return lines;
   }
 
-  $('share').addEventListener('click', async () => {
+  async function share() {
     const url = location.href.split('#')[0];
     try {
-      if (navigator.share) await navigator.share({ title: document.title, text: '내가 바꾸고 싶은 행정 불편 한 줄, 번호표를 뽑아 보세요.', url });
+      if (navigator.share) await navigator.share({ title: document.title, text: '묵은 행정 불편, 연에 실어 설 하늘로 날려 보세요.', url });
       else { await navigator.clipboard.writeText(url); toast('링크를 복사했어요.'); }
     } catch (e) {
       if (e.name !== 'AbortError') toast(`링크를 직접 복사해 주세요: ${url}`);
     }
-  });
+  }
+  $('share').addEventListener('click', share);
 
   // 다른 탭에서 바꾼 내용을 반영한다.
   addEventListener('storage', (e) => {
     if (e.key !== KEY && e.key !== null) return;
     data = store.load();
-    if (!byId(calledId)) calledId = 's7';
-    drawCall();
-    drawWall();
+    if (!byId(metId)) metId = FIRST;
+    drawMeet();
+    drawSky();
   });
 
-  hint();
+  dress();
   count();
-  drawCall();
-  drawWall();
+  drawMeet();
+  drawSky();
 }
