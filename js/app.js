@@ -59,7 +59,7 @@
   const canMove = () => !calm.matches && !document.body.classList.contains('still');
   function setStill(on) {
     document.body.classList.toggle('still', on);
-    $('still').setAttribute('aria-pressed', on);
+    $('still').querySelector('span').textContent = on ? '움직임 켜기' : '움직임 끄기';
     try { localStorage.setItem(STILL, on ? '1' : ''); } catch { /* 이번 방문에만 적용된다 */ }
   }
   try { if (localStorage.getItem(STILL)) setStill(true); } catch { /* 저장소를 못 쓰면 켠 채로 둔다 */ }

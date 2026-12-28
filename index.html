@@ -24,7 +24,13 @@
 <body>
 <a class="skip" href="#line">한 줄 쓰러 바로 가기</a>
 
-<header class="top"><p>설맞이 캠페인 <span>내가 바꾸고 싶은 행정 불편 한 줄</span></p><button id="still" type="button" aria-pressed="false">움직임 끄기</button><a href="#sky">날아간 연 보기</a><button id="share-top" type="button" class="tell">친구에게 보내기</button></header>
+<header class="top"><p>설맞이 캠페인 <span>내가 바꾸고 싶은 행정 불편 한 줄</span></p>
+  <nav aria-label="바로 가기">
+    <a href="#sky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v14H6zM12 16v6M12 6.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"/></svg>날아간 연 보기</a>
+    <button id="still" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M8 5l11 7-11 7z"/></svg><span>움직임 끄기</span></button>
+    <button id="share-top" type="button" class="tell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10l7 3 3 8zM21 3L10 13"/></svg>친구에게 보내기</button>
+  </nav>
+</header>
 
 <main>
   <div class="hero">
