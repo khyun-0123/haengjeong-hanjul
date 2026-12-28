@@ -24,7 +24,7 @@
 <body>
 <a class="skip" href="#line">한 줄 쓰러 바로 가기</a>
 
-<header class="top"><p>설맞이 캠페인 <span>내가 바꾸고 싶은 행정 불편 한 줄</span></p><button id="still" type="button" aria-pressed="false">움직임 끄기</button><a href="#sky">날아간 연 보기</a></header>
+<header class="top"><p>설맞이 캠페인 <span>내가 바꾸고 싶은 행정 불편 한 줄</span></p><button id="still" type="button" aria-pressed="false">움직임 끄기</button><a href="#sky">날아간 연 보기</a><button id="share-top" type="button" class="tell">친구에게 보내기</button></header>
 
 <main>
   <div class="hero">
@@ -85,8 +85,16 @@
         <textarea id="wish" rows="2" placeholder="예) 한 번 내면 끝나는 서류" aria-describedby="wish-error" autocomplete="off"></textarea>
         <p id="wish-error" class="error" role="alert"></p>
         <button class="go" type="submit">연에 복 매달기</button>
-        <button id="skip" class="quiet" type="button">그냥 내 연 보러 가기</button>
+        <button id="skip" class="quiet" type="button">그냥 넘어가기</button>
       </form>
+
+      <div id="invite" class="luck invite" hidden>
+        <h2 id="invite-title" tabindex="-1">이제 친구 차례예요</h2>
+        <p>연은 함께 날려야 제맛이죠. 친구가 묵혀 둔 행정 불편도 이번 설에 같이 날려 보내자고 해 보세요.</p>
+        <button id="send" class="go" type="button"></button>
+        <button id="copy" class="copy" type="button">링크 복사하기</button>
+        <button id="see" class="quiet" type="button">설 하늘에서 내 연 보기</button>
+      </div>
     </section>
 
     <section class="meet" aria-labelledby="meet-title">
