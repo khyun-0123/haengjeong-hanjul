@@ -7,8 +7,15 @@
 <meta name="description" content="묵은 행정 불편을 연에 적고 줄을 끊어 설 하늘로 날려 보내세요. 빈자리에는 새해 복을 들여요.">
 <meta property="og:title" content="묵은 불편은 연에 실어 날려요">
 <meta property="og:description" content="내가 바꾸고 싶은 행정 불편 한 줄, 설 하늘로 날려 보내세요.">
-<meta name="theme-color" content="#6dbbe9">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 1h22v30H5z' fill='%23fff' stroke='%2310233d' stroke-width='2'/%3E%3Cpath d='M6 2h10v6H6z' fill='%23d8281e'/%3E%3Cpath d='M16 2h10v6H16z' fill='%231c54b2'/%3E%3Ccircle cx='16' cy='17' r='5' fill='%236dbbe9' stroke='%2310233d'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://khyun-0123.github.io/haengjeong-hanjul/">
+<meta property="og:image" content="https://khyun-0123.github.io/haengjeong-hanjul/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="설 하늘에 뜬 방패연들과 '묵은 불편은 연에 실어 날려요'라는 제목">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#86abc1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 1h22v30H5z' fill='%23fff' stroke='%2310233d' stroke-width='2'/%3E%3Cpath d='M6 2h10v6H6z' fill='%23b92d20'/%3E%3Cpath d='M16 2h10v6H16z' fill='%2327496f'/%3E%3Ccircle cx='16' cy='17' r='5' fill='%2386abc1' stroke='%2310233d'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
@@ -17,10 +24,17 @@
 <body>
 <a class="skip" href="#line">한 줄 쓰러 바로 가기</a>
 
-<header class="top"><p>설맞이 캠페인 <span>내가 바꾸고 싶은 행정 불편 한 줄</span></p><a href="#sky">날아간 연 보기</a></header>
+<header class="top"><p>설맞이 캠페인 <span>내가 바꾸고 싶은 행정 불편 한 줄</span></p><button id="still" type="button" aria-pressed="false">움직임 끄기</button><a href="#sky">날아간 연 보기</a></header>
 
 <main>
   <div class="hero">
+    <div class="far" aria-hidden="true">
+      <svg class="ridge" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMin slice">
+        <path d="M0 360V190q110-90 210-60t190 20q130-120 260-70t220 60q120-110 260-60t300 40v240z" fill="#fff" fill-opacity=".16"/>
+        <path d="M0 360V270q150-90 300-40t300 10q140-90 290-40t280 20q130-60 270-10v150z" fill="#fff" fill-opacity=".2"/>
+      </svg>
+      <i class="mist m1"></i><i class="mist m2"></i><i class="mist m3"></i>
+    </div>
     <div class="intro">
       <h1>묵은 불편은 <span>연에 실어</span> <span>날려요</span></h1>
       <p>설부터 연을 날리다 정월 대보름이면 액운을 적어 줄을 끊어 보냈어요. 번거로웠던 서류나 절차, 이번 설에 실어 보내세요.</p>
@@ -32,6 +46,7 @@
         <fieldset>
           <legend>1. 어떤 불편인가요? 연을 골라 주세요</legend>
           <div id="desks" class="desks"></div>
+          <p id="desk-error" class="error" role="alert"></p>
         </fieldset>
         <div id="flyer" class="flyer">
           <div id="big" class="kite big">
@@ -45,7 +60,7 @@
             </div>
             <div class="skirt"></div>
           </div>
-          <div class="string" aria-hidden="true"></div>
+          <div id="cut" class="cut" aria-hidden="true"><i class="string"></i><span>줄을 옆으로<br>쓱 그어 보세요</span></div>
         </div>
         <p id="error" class="error" role="alert"></p>
         <p class="notice">민원 접수가 아닌 캠페인 체험이며, 쓴 글은 이 브라우저에만 저장돼요.</p>
@@ -57,9 +72,9 @@
 
       <form id="luck" class="luck" novalidate hidden>
         <svg class="pouch" viewBox="0 0 120 128" aria-hidden="true">
-          <path d="M34 40C10 58 4 84 14 104c8 16 84 16 92 0 10-20 4-46-20-64z" fill="#d8281e"/>
-          <path d="M30 14l12 8 9-10 9 9 9-9 9 10 12-8-8 26H38z" fill="#d8281e"/>
-          <path d="M36 36h48v9H36z" fill="#f2b51d"/><path d="M84 42q18 4 16 24M84 42q8 10 4 30" fill="none" stroke="#f2b51d" stroke-width="5" stroke-linecap="round"/>
+          <path d="M34 40C10 58 4 84 14 104c8 16 84 16 92 0 10-20 4-46-20-64z" fill="#b92d20"/>
+          <path d="M30 14l12 8 9-10 9 9 9-9 9 10 12-8-8 26H38z" fill="#b92d20"/>
+          <path d="M36 36h48v9H36z" fill="#d9a23b"/><path d="M84 42q18 4 16 24M84 42q8 10 4 30" fill="none" stroke="#d9a23b" stroke-width="5" stroke-linecap="round"/>
           <circle cx="60" cy="82" r="21" fill="#fff"/><text x="60" y="92" text-anchor="middle" font-family="Hahmlet, serif" font-weight="900" font-size="27" fill="#10233d">복</text>
         </svg>
         <h2 id="luck-title" tabindex="-1">새해 복 많이 받으세요</h2>
@@ -104,9 +119,9 @@
 
 <footer>
   <svg class="dawn" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle cx="720" cy="196" r="128" fill="#d8281e"/>
-    <path d="M0 420V250q80-120 150-120t150 130q90-170 190-170t170 210h120Q850 90 950 90t190 170q80-130 150-130t150 120v170z" fill="#2f7f86"/>
-    <path d="M0 420v-90q110-110 230-60t230 70q130-90 260-90t260 90q110-20 230-70t230 60v90z" fill="#175560"/>
+    <circle cx="720" cy="196" r="128" fill="#b92d20"/>
+    <path d="M0 420V250q80-120 150-120t150 130q90-170 190-170t170 210h120Q850 90 950 90t190 170q80-130 150-130t150 120v170z" fill="#5d8a93"/>
+    <path d="M0 420v-90q110-110 230-60t230 70q130-90 260-90t260 90q110-20 230-70t230 60v90z" fill="#2f5a66"/>
     <path d="M0 420v-40q60-40 120 0t120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0v40z" fill="#10233d"/>
   </svg>
   <div class="foot">

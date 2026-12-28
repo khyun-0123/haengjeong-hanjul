@@ -52,17 +52,30 @@
     if (!store.save(data)) toast('이 브라우저에서는 저장할 수 없어요. 창을 닫으면 사라져요.');
   }
 
+  /* 움직임 끄기 */
+  const STILL = 'rolling-paper-still';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const canMove = () => !calm.matches && !document.body.classList.contains('still');
+  function setStill(on) {
+    document.body.classList.toggle('still', on);
+    $('still').setAttribute('aria-pressed', on);
+    try { localStorage.setItem(STILL, on ? '1' : ''); } catch { /* 이번 방문에만 적용된다 */ }
+  }
+  try { if (localStorage.getItem(STILL)) setStill(true); } catch { /* 저장소를 못 쓰면 켠 채로 둔다 */ }
+  $('still').hidden = calm.matches;
+  $('still').addEventListener('click', () => setStill(!document.body.classList.contains('still')));
+
   /* 방패연 그림. 300x400 한 장을 그려 두고 머리와 치마만 잘라 쓴다. type이 -1이면 무늬 없는 연 */
   const PATTERNS = [
-    '<circle cx="150" cy="36" r="25" fill="#d8281e"/>',
-    '<path d="M88 0a62 62 0 0 0 124 0z" fill="#1c54b2"/>',
-    '<path d="M0 340h100v60H0z" fill="#d8281e"/><path d="M100 340h100v60H100z" fill="#f2b51d"/><path d="M200 340h100v60H200z" fill="#1c54b2"/>',
-    '<path d="M0 0h150v46H0z" fill="#d8281e"/><path d="M150 0h150v46H150z" fill="#1c54b2"/>',
-    '<g fill="#1d8a5a"><circle cx="46" cy="44" r="24"/><circle cx="254" cy="44" r="24"/></g><g fill="#f2b51d"><circle cx="46" cy="142" r="24"/><circle cx="254" cy="142" r="24"/></g>',
+    '<circle cx="150" cy="36" r="25" fill="#b92d20"/>',
+    '<path d="M88 0a62 62 0 0 0 124 0z" fill="#27496f"/>',
+    '<path d="M0 340h100v60H0z" fill="#b92d20"/><path d="M100 340h100v60H100z" fill="#d9a23b"/><path d="M200 340h100v60H200z" fill="#27496f"/>',
+    '<path d="M0 0h150v46H0z" fill="#b92d20"/><path d="M150 0h150v46H150z" fill="#27496f"/>',
+    '<g fill="#457960"><circle cx="46" cy="44" r="24"/><circle cx="254" cy="44" r="24"/></g><g fill="#d9a23b"><circle cx="46" cy="142" r="24"/><circle cx="254" cy="142" r="24"/></g>',
   ];
   function kiteSVG(type, box = '0 0 300 400', frame = false) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" aria-hidden="true">`
-      + '<path fill-rule="evenodd" d="M0 0h300v400H0zM150 66a50 50 0 1 0 0 100 50 50 0 0 0 0-100z" fill="#fff"/>'
+      + '<path fill-rule="evenodd" d="M0 0h300v400H0zM150 66a50 50 0 1 0 0 100 50 50 0 0 0 0-100z" fill="#fff" class="paper"/>'
       + (PATTERNS[type] || '')
       + `<path d="M0 0l150 116L300 0M150 0v116${frame ? 'V400M0 400L150 116 300 400M0 116h300' : ''}" stroke="#10233d" stroke-opacity=".28" stroke-width="2" fill="none"/>`
       + '<circle cx="150" cy="116" r="50" fill="none" stroke="#10233d" stroke-width="3"/>'
@@ -96,7 +109,19 @@
     if (!t) return;
     data.stamps = joined(t) ? data.stamps.filter((x) => x !== id) : [...data.stamps, id];
     save();
-    for (const b of document.querySelectorAll('.metoo')) if (b.dataset.id === id) paintJoin(b, t);
+    const on = joined(t);
+    for (const b of document.querySelectorAll('.metoo')) {
+      if (b.dataset.id !== id) continue;
+      paintJoin(b, t);
+      const box = b.closest('.flown') || b.closest('.meet');
+      if (box.classList.contains('flown')) box.classList.toggle('up', on);
+      if (!on || !canMove()) continue;
+      (box.querySelector('.air') || box.querySelector('.kite')).animate([{ translate: '0 0' }, { translate: '0 -34px', offset: 0.45 }, { translate: box.classList.contains('up') ? '0 -12px' : '0 0' }], { duration: 900, easing: 'ease-out' });
+      const plus = el('span', { className: 'plus', textContent: '+1' });
+      plus.setAttribute('aria-hidden', 'true');
+      b.append(plus);
+      plus.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -46px' }], { duration: 900 }).onfinish = () => plus.remove();
+    }
   }
 
   function drawMeet() {
@@ -122,11 +147,18 @@
 
   /* 모두의 하늘 */
   function flown(t, i) {
-    const node = el('article', { className: 'flown', tabIndex: -1 }, kite(t, t.text));
+    const air = el('div', { className: 'air' }, kite(t, t.text));
+    const node = el('article', { className: 'flown', tabIndex: -1 }, air);
     node.dataset.id = t.id;
-    node.style.setProperty('--r', `${[-2.5, 1.5, -1, 2.5, -1.5, 2, 1][i % 7]}deg`);
-    node.style.setProperty('--y', `${[0, 26, 8, 34, 14][i % 5]}px`);
-    if (t.wish) node.append(el('div', { className: 'tail' }, el('b', { textContent: '바라는 복' }), t.wish));
+    const look = {
+      r: `${isMine(t) ? 0 : [-3, 2, -1.5, 3, -2, 2.5, 1][i % 7]}deg`, y: `${[0, 34, 10, 46, 18][i % 5]}px`,
+      w: isMine(t) ? '100%' : ['100%', '84%', '92%', '78%', '96%'][t.no % 5],
+      d: `${3.2 + (t.no * 7 % 5) * 0.45}s`, delay: `${-(t.no * 13 % 30) / 10}s`,
+      paper: isMine(t) ? '#fff' : ['#fff', '#f6e7bd', '#f0d5cd', '#fff', '#d5e2d3', '#fff', '#d3dde8'][t.no % 7],
+    };
+    for (const k in look) node.style.setProperty(`--${k}`, look[k]);
+    node.classList.toggle('up', joined(t));
+    if (t.wish) air.append(el('div', { className: 'tail' }, el('b', { textContent: '바라는 복' }), t.wish));
     if (!isMine(t)) {
       const join = el('button', { type: 'button', className: 'metoo' });
       join.dataset.id = t.id;
@@ -147,11 +179,16 @@
     if (t.id === landed) node.classList.add('landed');
     return node;
   }
+  // 화면에 보이는 연만 흔든다.
+  const watcher = 'IntersectionObserver' in window
+    ? new IntersectionObserver((list) => { for (const e of list) e.target.classList.toggle('off', !e.isIntersecting); }, { rootMargin: '80px' }) : null;
   function drawSky() {
     const list = all()
       .filter((t) => filter < 0 || t.desk === filter)
       .sort((a, b) => ($('sort').value === 'top' ? likes(b) - likes(a) : 0) || b.no - a.no);
     $('kites').replaceChildren(...list.slice(0, shown).map(flown));
+    watcher?.disconnect();
+    for (const node of $('kites').children) watcher?.observe(node);
     $('more').hidden = list.length <= shown;
     const mine = data.mine.length;
     $('tally').textContent = `연 ${all().length}개가 떠 있어요. ${mine ? `${samples.length}개는 가상 예시, ${mine}개는 내가 날린 연이에요.` : '모두 가상 예시예요.'}`;
@@ -194,6 +231,23 @@
   }
 
   /* 연 날리기 */
+  let flying = false;
+  // 연줄을 가로질러 그으면 끊긴다. 버튼과 같은 동작이다.
+  let from = null;
+  $('cut').addEventListener('pointerdown', (e) => {
+    from = e.clientX;
+    try { $('cut').setPointerCapture(e.pointerId); } catch { /* 캡처가 안 돼도 영역 안에서는 동작한다 */ }
+  });
+  $('cut').addEventListener('pointermove', (e) => {
+    if (from === null) return;
+    const box = $('cut').getBoundingClientRect(), middle = box.left + box.width / 2;
+    if ((from < middle - 6 && e.clientX > middle + 10) || (from > middle + 6 && e.clientX < middle - 10)) {
+      from = null;
+      $('form').requestSubmit();
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel']) $('cut').addEventListener(type, () => { from = null; });
+
   $('desks').append(...DESKS.map((d, i) => {
     const label = el('label', { title: d.kite, innerHTML: kiteSVG(i, '0 0 300 400', true) });
     label.prepend(el('input', { type: 'radio', name: 'desk', value: i }));
@@ -210,16 +264,24 @@
     $('count').textContent = `${n}/${Rules.MAX}`;
     $('count').classList.toggle('over', n > Rules.MAX);
   }
+  const drawHead = (d) => { $('big').querySelector('.head').innerHTML = `<div class="tall">${kiteSVG(d, HEAD)}</div><div class="low">${lowHead(d)}</div>`; };
+  // 연을 고르기 전에는 무늬를 하나씩 보여 준다. 치마연은 높이가 달라져 화면이 밀리므로 뺀다.
+  let parade = 0;
+  setInterval(() => {
+    if (desk() >= 0 || flying || document.hidden || !canMove() || $('form').hidden || $('form').contains(document.activeElement)) return;
+    drawHead([3, 0, 1, 4][++parade % 4]);
+    $('big').querySelector('.head').animate([{ opacity: 0.35 }, { opacity: 1 }], 350);
+  }, 2200);
   function dress() {
     const d = desk();
-    $('big').querySelector('.head').innerHTML = `<div class="tall">${kiteSVG(d, HEAD)}</div><div class="low">${lowHead(d)}</div>`;
+    drawHead(d < 0 ? 3 : d);
     $('big').querySelector('.skirt').innerHTML = d === 2 ? kiteSVG(2, SKIRT) : '';
     $('line').placeholder = d < 0 ? '예) 이미 낸 서류를 또 내래요' : '직접 적거나 아래에서 골라 주세요';
     $('examples').replaceChildren(...(d < 0 ? [] : DESKS[d].examples).map((text) => el('button', {
       type: 'button', textContent: text, onclick: () => { $('line').value = text; showError('error', ''); count(); },
     })));
   }
-  $('desks').addEventListener('change', () => { showError('error', ''); dress(); });
+  $('desks').addEventListener('change', () => { $('desk-error').textContent = ''; dress(); });
   $('line').addEventListener('input', () => { showError('error', ''); count(); });
   $('wish').addEventListener('input', () => showError('wish-error', ''));
   for (const id of ['line', 'wish']) {
@@ -228,14 +290,18 @@
     });
   }
 
-  let flying = false;
   $('form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (flying) return;
     const message = Rules.check($('line').value);
-    showError('error', message || (desk() < 0 ? '어떤 불편인지 위에서 연을 골라 주세요.' : ''));
+    showError('error', message);
+    $('desk-error').textContent = desk() < 0 ? '날려 보낼 연을 하나 골라 주세요.' : '';
+    if (desk() < 0) {
+      $('form').elements.desk[0].focus({ preventScroll: true });
+      $('desks').scrollIntoView({ block: 'center' });
+      return;
+    }
     if (message) { $('line').focus(); return; }
-    if (desk() < 0) { $('form').elements.desk[0].focus(); return; }
     const t = {
       id: `u${Date.now()}`, desk: desk(), text: Rules.clean($('line').value), likes: 0, wish: '',
       no: Math.max(...all().map((x) => x.no)) + 1,
@@ -260,7 +326,7 @@
       $('luck').hidden = false;
       $('luck-title').focus({ preventScroll: true });
       $('luck').scrollIntoView({ block: innerWidth > 860 ? 'nearest' : 'start' });
-    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500);
+    }, canMove() ? 1700 : 0);
   });
   function finish(message) {
     $('luck').hidden = true;
@@ -306,7 +372,7 @@
         document.fonts.load(`600 44px ${body}`, `${t.wish}내가 바꾸고 싶은 행정 불편 한 줄`)]);
     } catch { /* 글꼴을 못 받으면 기본 글꼴로 그린다 */ }
     const sky = g.createLinearGradient(0, 0, 0, 1920);
-    sky.addColorStop(0, '#6dbbe9'); sky.addColorStop(0.7, '#cfe9f6'); sky.addColorStop(1, '#ffe2bd');
+    sky.addColorStop(0, '#86abc1'); sky.addColorStop(0.35, '#a9c3cf'); sky.addColorStop(0.7, '#dde1d8'); sky.addColorStop(1, '#f2dcbc');
     g.fillStyle = sky; g.fillRect(0, 0, 1080, 1920);
     g.textAlign = 'center';
     const write = (text, font, y, step, max, color = ink) => {
@@ -334,8 +400,8 @@
       g.fillStyle = ink; g.fillRect(-2, y, 4, 50);
       g.font = `600 44px ${body}`;
       const rows = wrap(g, t.wish, 540).length;
-      g.fillStyle = '#ffe08a'; g.fillRect(-300, y + 50, 600, 112 + rows * 58);
-      ['#d8281e', '#f2b51d', '#1d8a5a', '#fff', '#1c54b2', '#e77fa3'].forEach((s, i) => { for (let x = i; x < 24; x += 6) { g.fillStyle = s; g.fillRect(-300 + x * 25, y + 50, 25, 18); } });
+      g.fillStyle = '#f4e0a8'; g.fillRect(-300, y + 50, 600, 112 + rows * 58);
+      ['#b92d20', '#d9a23b', '#457960', '#fff', '#27496f', '#cf8d92'].forEach((s, i) => { for (let x = i; x < 24; x += 6) { g.fillStyle = s; g.fillRect(-300 + x * 25, y + 50, 25, 18); } });
       write('바라는 복', `900 42px ${display}`, y + 122, 60, 560);
       write(t.wish, `600 44px ${body}`, y + 182, 58, 540);
     }
