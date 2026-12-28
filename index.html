@@ -107,18 +107,14 @@
     <p id="tally"></p>
     <div class="tools">
       <div id="filters" class="filters" role="group" aria-label="분류별로 보기"></div>
-      <div class="turn">
-        <label class="sort">순서
-          <select id="sort">
-            <option value="new">최신순</option>
-            <option value="top">공감순</option>
-          </select>
-        </label>
-        <button id="prev-page" type="button" aria-label="이전 연들"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button id="next-page" type="button" aria-label="다음 연들"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-      </div>
+      <label class="sort">순서
+        <select id="sort">
+          <option value="new">최신순</option>
+          <option value="top">공감순</option>
+        </select>
+      </label>
     </div>
-    <div id="kites" class="kites" tabindex="0" role="region" aria-label="날려 보낸 연 목록, 옆으로 넘겨 보기"></div>
+    <div id="kites" class="kites"></div>
     <button id="more" type="button" class="more">연 더 보기</button>
   </section>
 </main>

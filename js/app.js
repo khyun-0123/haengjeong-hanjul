@@ -1,6 +1,6 @@
 {
   const $ = (id) => document.getElementById(id);
-  const PAGE = 60;
+  const PAGE = 12;
   const FIRST = 's7';
 
   // 저장소. 실제 운영 때는 이 객체만 서버 API로 바꾼다 (docs/decisions.md D-03).
@@ -81,10 +81,12 @@
       + '<circle cx="150" cy="116" r="50" fill="none" stroke="#10233d" stroke-width="3"/>'
       + (frame ? '<path d="M5 5h290v390H5z" fill="none" stroke="#10233d" stroke-width="10"/>' : '') + '</svg>';
   }
+  // 연 종류마다 다른 한지 색
+  const PAPER = ['#fff', '#d5e2d3', '#d3dde8', '#f6e7bd', '#f0d5cd'];
   const HEAD = '0 0 300 182', SKIRT = '0 340 300 60';
   // 휴대폰 입력용 연 머리. 입력란이 첫 화면에 들어오도록 키를 낮춘다.
   const lowHead = (type) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 104" aria-hidden="true">'
-    + '<path fill-rule="evenodd" d="M0 0h300v104H0zM150 38a28 28 0 1 0 0 56 28 28 0 0 0 0-56z" fill="#fff"/>'
+    + '<path fill-rule="evenodd" d="M0 0h300v104H0zM150 38a28 28 0 1 0 0 56 28 28 0 0 0 0-56z" fill="#fff" class="paper"/>'
     + `<g transform="${type === 3 ? 'scale(1 .5)' : 'translate(64.5) scale(.57)'}">${type === 2 ? '' : PATTERNS[type] || ''}</g>`
     + '<path d="M0 0l150 66L300 0M150 0v66" stroke="#10233d" stroke-opacity=".28" stroke-width="1.500" fill="none"/>'
     + '<circle cx="150" cy="66" r="28" fill="none" stroke="#10233d" stroke-width="2"/></svg>';
@@ -180,10 +182,10 @@
     const node = el('article', { className: 'flown', tabIndex: -1 }, air);
     node.dataset.id = t.id;
     const look = {
-      r: `${isMine(t) ? 0 : [-3, 2, -1.5, 3, -2, 2.5, 1][i % 7]}deg`, y: `${[0, 20, 6, 26, 12][i % 5]}px`,
+      r: `${isMine(t) ? 0 : [-3, 2, -1.5, 3, -2, 2.5, 1][i % 7]}deg`, y: `${[0, 34, 10, 46, 18][i % 5]}px`,
       w: isMine(t) ? '100%' : ['100%', '84%', '92%', '78%', '96%'][t.no % 5],
       d: `${3.2 + (t.no * 7 % 5) * 0.45}s`, delay: `${-(t.no * 13 % 30) / 10}s`,
-      paper: isMine(t) ? '#fff' : ['#fff', '#f6e7bd', '#f0d5cd', '#fff', '#d5e2d3', '#fff', '#d3dde8'][t.no % 7],
+      paper: isMine(t) ? PAPER[t.desk] : ['#fff', '#f6e7bd', '#f0d5cd', '#fff', '#d5e2d3', '#fff', '#d3dde8'][t.no % 7],
     };
     for (const k in look) node.style.setProperty(`--${k}`, look[k]);
     node.classList.toggle('up', joined(t));
@@ -195,8 +197,8 @@
       node.append(join);
     } else {
       node.classList.add('mine');
+      node.append(el('p', { className: 'not-filed' }, '민원으로 접수되지는 않았어요. 답변이 필요하면 ', el('a', { href: 'https://www.epeople.go.kr', textContent: '국민신문고' }), '에 남겨 주세요.'));
       node.append(el('div', { className: 'own' },
-        el('p', { className: 'not-filed' }, '민원으로 접수되지는 않았어요. 답변이 필요하면 ', el('a', { href: 'https://www.epeople.go.kr', textContent: '국민신문고' }), '에 남겨 주세요.'),
         el('button', { type: 'button', className: 'save', textContent: '이미지로 저장', onclick: () => saveImage(t) }),
         el('button', { type: 'button', className: 'send', textContent: '친구에게 링크 보내기', onclick: share }),
         el('button', { type: 'button', className: 'erase', textContent: '내 연 지우기', onclick: (e) => {
@@ -218,7 +220,6 @@
     $('kites').replaceChildren(...list.slice(0, shown).map(flown));
     watcher?.disconnect();
     for (const node of $('kites').children) watcher?.observe(node);
-    markEnds();
     $('more').hidden = list.length <= shown;
     const mine = data.mine.length;
     $('tally').textContent = `연 ${all().length}개가 떠 있어요. ${mine ? `${samples.length}개는 가상 예시, ${mine}개는 내가 날린 연이에요.` : '모두 가상 예시예요.'}`;
@@ -237,26 +238,15 @@
     filter = Number(b.dataset.desk);
     shown = PAGE;
     drawSky();
-    $('kites').scrollLeft = 0;
     focusFilter();
   });
-  $('sort').addEventListener('change', () => { shown = PAGE; drawSky(); $('kites').scrollLeft = 0; });
+  $('sort').addEventListener('change', () => { shown = PAGE; drawSky(); });
   $('more').addEventListener('click', () => {
     const before = shown;
     shown += PAGE;
     drawSky();
     $('kites').children[before]?.focus({ preventScroll: true });
   });
-  const turn = (way) => $('kites').scrollBy({ left: way * $('kites').clientWidth * 0.8, behavior: canMove() ? 'smooth' : 'auto' });
-  $('prev-page').addEventListener('click', () => turn(-1));
-  $('next-page').addEventListener('click', () => turn(1));
-  function markEnds() {
-    const k = $('kites');
-    $('prev-page').disabled = k.scrollLeft < 4;
-    $('next-page').disabled = k.scrollLeft + k.clientWidth > k.scrollWidth - 4;
-  }
-  $('kites').addEventListener('scroll', markEnds, { passive: true });
-  addEventListener('resize', markEnds);
   $('kites').addEventListener('click', (e) => {
     const b = e.target.closest('.metoo');
     if (b) toggleJoin(b.dataset.id);
@@ -291,6 +281,7 @@
 
   $('desks').append(...DESKS.map((d, i) => {
     const label = el('label', { title: d.kite, innerHTML: kiteSVG(i, '0 0 300 400', true) });
+    label.style.setProperty('--paper', PAPER[i]);
     label.prepend(el('input', { type: 'radio', name: 'desk', value: i }));
     label.append(el('span', { textContent: d.name }));
     return label;
@@ -305,18 +296,57 @@
     $('count').textContent = `${n}/${Rules.MAX}`;
     $('count').classList.toggle('over', n > Rules.MAX);
   }
-  const drawHead = (d) => { $('big').querySelector('.head').innerHTML = `<div class="tall">${kiteSVG(d, HEAD)}</div><div class="low">${lowHead(d)}</div>`; };
-  // 연을 고르기 전에는 무늬를 하나씩 보여 준다. 치마연은 높이가 달라져 화면이 밀리므로 뺀다.
+  // 연 한 장. 입력란은 그대로 두고 뒤의 종이만 바꾼다.
+  const headOf = (d) => `<div class="tall">${kiteSVG(d, HEAD)}</div><div class="low">${lowHead(d)}</div>`;
+  const skirtOf = (d) => (d === 2 ? kiteSVG(2, SKIRT).replace('<svg ', '<svg preserveAspectRatio="none" ') : '');
+  function settle() {
+    for (const w of $('big').querySelectorAll('.wipe')) {
+      const sheet = w.firstChild;
+      for (const a of sheet.getAnimations()) a.cancel();
+      sheet.style.left = sheet.style.right = sheet.style.width = '';
+      w.replaceWith(sheet);
+    }
+    const sheets = $('big').querySelectorAll('.sheet');
+    for (let i = 0; i < sheets.length - 1; i++) sheets[i].remove();
+  }
+  function changeSheet(d, duration) {
+    const big = $('big');
+    settle();
+    const sheet = el('div', { className: 'sheet', innerHTML: `<div>${headOf(d)}</div><div class="fill"></div><div>${skirtOf(d)}</div>` });
+    sheet.setAttribute('aria-hidden', 'true');
+    sheet.style.setProperty('--paper', PAPER[d]);
+    big.querySelector('.body').before(sheet);
+    const W = big.clientWidth, H = big.clientHeight;
+    if (!duration || !W || !canMove()) return settle();
+    // 비스듬한 창이 지나가며 새 종이를 드러낸다. 안쪽 종이는 반대로 움직여 제자리에 머문다.
+    const TILT = 24, pad = H * Math.tan(TILT * Math.PI / 180) / 2, far = W + pad * 2;
+    const wipe = el('div', { className: 'wipe' });
+    wipe.style.cssText = `left:${-pad}px;width:${far}px`;
+    sheet.replaceWith(wipe);
+    wipe.append(sheet);
+    sheet.style.cssText += `;left:${pad}px;width:${W}px;right:auto`;
+    const time = { duration, easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' };
+    sheet.animate([{ transform: `skewX(${TILT}deg) translateX(${far}px)` }, { transform: `skewX(${TILT}deg) translateX(0px)` }], time);
+    wipe.animate([{ transform: `translateX(${-far}px) skewX(${-TILT}deg)` }, { transform: `translateX(0px) skewX(${-TILT}deg)` }], time).onfinish = () => {
+      if (!wipe.isConnected) return;
+      settle();
+    };
+  }
+  const mark = (d) => { [...$('desks').children].forEach((label, i) => label.classList.toggle('now', i === d)); };
+  // 연을 고르기 전에는 연을 하나씩 바꿔 보여 준다. 치마연은 줄 길이가 달라지므로 뺀다.
   let parade = 0;
   setInterval(() => {
     if (desk() >= 0 || flying || document.hidden || !canMove() || $('form').hidden || $('form').contains(document.activeElement)) return;
-    drawHead([3, 0, 1, 4][++parade % 4]);
-    $('big').querySelector('.head').animate([{ opacity: 0.35 }, { opacity: 1 }], 350);
-  }, 2200);
+    const d = [3, 0, 1, 4][++parade % 4];
+    changeSheet(d, 900);
+    mark(d);
+  }, 3000);
   function dress() {
     const d = desk();
-    drawHead(d < 0 ? 3 : d);
-    $('big').querySelector('.skirt').innerHTML = d === 2 ? kiteSVG(2, SKIRT).replace('<svg ', '<svg preserveAspectRatio="none" ') : '';
+    $('big').querySelector('.head').innerHTML = headOf(3);
+    $('big').querySelector('.skirt').innerHTML = skirtOf(d);
+    changeSheet(d < 0 ? 3 : d, 600);
+    mark(-1);
     $('line').placeholder = '직접 적거나 아래에서 골라 주세요';
     // 연을 고르기 전에도 예시를 보여 준다. 누르면 그 분류의 연이 함께 골라진다.
     const picks = d < 0 ? [[0, DESKS[0].examples[0]], [1, DESKS[1].examples[0]]] : DESKS[d].examples.map((text) => [d, text]);
@@ -387,9 +417,8 @@
     landed = '';
     const node = [...$('kites').children].find((n) => n.dataset.id === lastId);
     if (!node) return;
-    $('kites').scrollLeft = 0;
     node.focus({ preventScroll: true });
-    if (innerWidth > 860) $('sky').scrollIntoView(); else node.scrollIntoView({ block: 'center' });
+    node.scrollIntoView({ block: 'center' });
     toast(message);
   }
   $('luck').addEventListener('submit', (e) => {
@@ -433,8 +462,8 @@
     g.restore();
     g.save(); g.translate(540, 330); g.rotate(-0.035);
     const W = 720, headH = W * 182 / 300, bodyH = 420, skirtH = t.desk === 2 ? W * 60 / 300 : 0;
-    g.drawImage(await picture(kiteSVG(t.desk, HEAD), W, headH), -W / 2, 0, W, headH);
-    g.fillStyle = '#fff'; g.fillRect(-W / 2, headH - 1, W, bodyH + 1);
+    g.drawImage(await picture(kiteSVG(t.desk, HEAD).replace('fill="#fff" class', `fill="${PAPER[t.desk]}" class`), W, headH), -W / 2, 0, W, headH);
+    g.fillStyle = PAPER[t.desk]; g.fillRect(-W / 2, headH - 1, W, bodyH + 1);
     if (skirtH) g.drawImage(await picture(kiteSVG(2, SKIRT), W, skirtH), -W / 2, headH + bodyH, W, skirtH);
     g.strokeStyle = ink; g.lineWidth = 6; g.strokeRect(-W / 2, 0, W, headH + bodyH + skirtH);
     g.strokeStyle = 'rgba(16,35,61,.13)'; g.lineWidth = 5; g.beginPath();
