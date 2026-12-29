@@ -68,7 +68,7 @@
 
   /* 방패연 그림. 300x400 한 장을 그려 두고 머리와 치마만 잘라 쓴다. type이 -1이면 무늬 없는 연 */
   const PATTERNS = [
-    '<circle cx="150" cy="36" r="25" fill="#b92d20"/>',
+    '<path d="M0 0h112L0 87z" fill="#d9a23b"/><path d="M300 0H188l112 87z" fill="#d9a23b"/><path d="M0 0h78L0 60z" fill="#b92d20"/><path d="M300 0h-78l78 60z" fill="#b92d20"/>',
     '<path d="M88 0a62 62 0 0 0 124 0z" fill="#27496f"/>',
     '<path d="M0 340h100v60H0z" fill="#b92d20"/><path d="M100 340h100v60H100z" fill="#d9a23b"/><path d="M200 340h100v60H200z" fill="#27496f"/>',
     '<path d="M0 0h150v46H0z" fill="#b92d20"/><path d="M150 0h150v46H150z" fill="#27496f"/>',
@@ -88,7 +88,7 @@
   // 휴대폰 입력용 연 머리. 입력란이 첫 화면에 들어오도록 키를 낮춘다.
   const lowHead = (type) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 104" aria-hidden="true">'
     + '<path fill-rule="evenodd" d="M0 0h300v104H0zM150 38a28 28 0 1 0 0 56 28 28 0 0 0 0-56z" fill="#fff" class="paper"/>'
-    + `<g transform="${type === 3 ? 'scale(1 .5)' : 'translate(64.5) scale(.57)'}">${type === 2 ? '' : PATTERNS[type] || ''}</g>`
+    + `<g transform="${type === 3 || type === 0 ? 'scale(1 .57)' : 'translate(64.5) scale(.57)'}">${type === 2 ? '' : PATTERNS[type] || ''}</g>`
     + '<path d="M0 0l150 66L300 0M150 0v66" stroke="#10233d" stroke-opacity=".28" stroke-width="1.500" fill="none"/>'
     + '<circle cx="150" cy="66" r="28" fill="none" stroke="#10233d" stroke-width="2"/></svg>';
   // 구멍에서 아래 두 귀퉁이까지 내려가는 살. 연 길이에 맞춰 늘어난다.
@@ -207,6 +207,7 @@
       node.append(el('div', { className: 'own' },
         el('p', { className: 'not-filed' }, '민원으로 접수되지는 않았어요. 답변이 필요하면 ', el('a', { href: 'https://www.epeople.go.kr', textContent: '국민신문고' }), '에 남겨 주세요.'),
         el('button', { type: 'button', className: 'save', textContent: '이미지로 저장', onclick: () => saveImage(t) }),
+        el('button', { type: 'button', className: 'again', textContent: '연 하나 더 날리기', onclick: again }),
         el('button', { type: 'button', className: 'send', textContent: '친구에게 링크 보내기', onclick: share }),
         el('button', { type: 'button', className: 'erase', textContent: '내 연 지우기', onclick: (e) => {
           if (e.target.dataset.sure) return remove(t);
@@ -261,6 +262,7 @@
     $('more').hidden = list.length <= shown;
     const mine = data.mine.length;
     $('tally').textContent = `연 ${all().length}개가 떠 있어요. ${mine ? `${samples.length}개는 가상 예시, ${mine}개는 내가 날린 연이에요.` : '모두 가상 예시예요.'}`;
+    $('again-sky').textContent = mine ? '연 하나 더 날리기' : '나도 연 날리기';
     $('filters').replaceChildren(...[-1, ...DESKS.keys()].map((d) => {
       const n = d < 0 ? all().length : all().filter((t) => t.desk === d).length;
       const b = el('button', { type: 'button', textContent: `${d < 0 ? '전체' : DESKS[d].name} ${n}` });
@@ -323,7 +325,7 @@
     const box = $('cut').getBoundingClientRect(), middle = box.left + box.width / 2;
     if ((from < middle - 6 && e.clientX > middle + 10) || (from > middle + 6 && e.clientX < middle - 10)) {
       from = null;
-      $('form').requestSubmit();
+      $('form').querySelector('.go').click();
     }
   });
   for (const type of ['pointerup', 'pointercancel']) $('cut').addEventListener(type, () => { from = null; });
@@ -395,6 +397,8 @@
     $('big').querySelector('.head').innerHTML = headOf(3);
     $('big').querySelector('.skirt').innerHTML = skirtOf(d);
     changeSheet(d < 0 ? 3 : d, $('big').querySelector('.sheet') ? 600 : 0);
+    [...$('desks').children].forEach((label, i) => label.classList.toggle('on', i === d));
+    $('form').parentElement.classList.toggle('skirted', d === 2);
     mark(-1);
     $('line').placeholder = '직접 적거나 아래에서 골라 주세요';
     // 연을 고르기 전에도 예시를 보여 준다. 누르면 그 분류의 연이 함께 골라진다.
@@ -411,7 +415,7 @@
   $('wish').addEventListener('input', () => showError('wish-error', ''));
   for (const id of ['line', 'wish']) {
     $(id).addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); }
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.form.querySelector('.go').click(); }
     });
   }
 
@@ -451,7 +455,7 @@
       count();
       $('luck').hidden = false;
       $('luck-title').focus({ preventScroll: true });
-      $('luck').scrollIntoView({ block: innerWidth > 860 ? 'nearest' : 'start' });
+      $('luck').scrollIntoView({ block: innerWidth > 960 ? 'nearest' : 'start' });
     }, canMove() ? 1700 : 0);
   });
   // 마지막 순서: 친구에게 보내기
@@ -459,14 +463,26 @@
     $('luck').hidden = true;
     $('invite').hidden = false;
     $('invite-title').focus({ preventScroll: true });
-    $('invite').scrollIntoView({ block: innerWidth > 860 ? 'nearest' : 'start' });
+    $('invite').scrollIntoView({ block: innerWidth > 960 ? 'nearest' : 'start' });
     toast(message);
   }
-  function finish(message) {
-    $('invite').hidden = true;
+  function reopen() {
+    $('luck').hidden = $('invite').hidden = true;
     $('form').hidden = false;
     $('wish').value = '';
     showError('wish-error', '');
+  }
+  // 새 연을 날릴 준비. 쓰던 글이 있으면 그대로 두고 자리만 옮긴다.
+  function again() {
+    if (flying) return;
+    if ($('form').hidden) { reopen(); drawSky(); }
+    $('form').elements.desk[Math.max(0, desk())].focus({ preventScroll: true });
+    $('form').scrollIntoView({ block: 'start' });
+    toast('새 연을 준비했어요. 불편에 맞는 연부터 골라 주세요.');
+  }
+  for (const id of ['again', 'again-sky']) $(id).addEventListener('click', again);
+  function finish(message) {
+    reopen();
     filter = -1;
     shown = PAGE;
     $('sort').value = 'new';
@@ -549,8 +565,13 @@
     write('당신은 어떤 불편을 날려 보낼래요?', `900 46px ${display}`, 1706, 60, 960);
     write(/^http/.test(location.protocol) ? (location.host + location.pathname).replace(/\/(index\.html)?$/, '') : '내가 바꾸고 싶은 행정 불편 한 줄', `600 38px ${body}`, 1766, 50, 1000);
     write('캠페인 체험용 이미지이며 민원 접수가 아닙니다', `600 28px ${body}`, 1846, 40, 960);
-    c.toBlob((blob) => {
+    c.toBlob(async (blob) => {
       if (!blob) return toast('이미지를 만들지 못했어요. 화면을 캡처해 주세요.');
+      // 아이폰·아이패드는 공유 창에서 바로 사진첩에 저장할 수 있다.
+      const file = new File([blob], '설맞이-액막이연.png', { type: 'image/png' });
+      if (/iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      }
       const url = URL.createObjectURL(blob);
       const a = el('a', { href: url, download: '설맞이-액막이연.png' });
       document.body.append(a);
